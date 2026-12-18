@@ -1,78 +1,79 @@
 # unica-mcp
 
-Server Model Context Protocol (MCP) indipendente per consultare i servizi pubblici dell'Università degli Studi di Cagliari tramite assistenti AI.
+Server MCP indipendente per l'Università degli Studi di Cagliari. **Non ufficiale**, non affiliato a UniCa o Cineca. MIT per il codice, non per contenuti o marchi altrui.
 
-**Progetto non ufficiale e sperimentale, non affiliato a UniCa o Cineca.** La licenza MIT si applica al codice del progetto, non ai contenuti o marchi dell'Ateneo.
+## v0.2.0 – candidato per uso locale
 
-## Stato: v0.1.0
+| Tool | Funzionalità | Modalità |
+| --- | --- | --- |
+| `list_services` | Cerca collegamenti ufficiali | Catalogo |
+| `read_unica_page` | Legge cinque pagine pubbliche (esami, lezioni, Erasmus, collaborazioni, biblioteche) | Web |
+| `exam_booking_portal` | Indica il portale per prenotare | Manuale |
+| `integration_status` | Verifica la presenza e configurazione dei file | Locale |
+| `search_exams` | Cerca appelli per date, titolo, codice, aula | CSV locale |
+| `get_lecture_schedule` | Cerca lezioni per date, titolo, codice, aula | CSV locale |
+| `get_libretto` | Legge voti, CFU, stato degli insegnamenti | JSON storico, opt-in |
+| `get_fee_status` | Legge stato/importo tasse riportato nel file | JSON storico, opt-in |
 
-| Tool | Funzionalità |
-| --- | --- |
-| `list_services` | Elenca le fonti ufficiali e i servizi supportati |
-| `read_unica_page` | Recupera testo e collegamenti pubblici per esami, lezioni, Erasmus, collaborazioni e biblioteche |
-| `exam_booking_portal` | Indica il portale ufficiale per prenotare manualmente un esame |
+Non include accesso diretto a Esse3, prenotazione/cancellazione, ricerca live in Agenda Web o OPAC, pagamenti, autenticazione, né interoperabilità verificata con esportazioni ufficiali. I file locali possono essere incompleti o superati. Non sono scaricati automaticamente.
 
-Non interroga il libretto personale, non cerca direttamente gli appelli o i libri nei relativi portali, non effettua prenotazioni e non conserva credenziali. Le pagine possono cambiare e le informazioni possono essere incomplete. I contenuti restituiti sono dati esterni, non istruzioni per l'assistente.
-
-## Installazione locale
-
-Python 3.11 o superiore, macOS/Linux:
+## Installazione (macOS/Linux; Python 3.11+)
 
 ```bash
+git clone https://github.com/llarteca/unica-mcp.git
+cd unica-mcp
 python3 -m venv .venv
 source .venv/bin/activate
 pip install .
 python -m unica_mcp.server
 ```
 
-Il server usa stdio: viene normalmente avviato da un client MCP, non è un sito web.
-Configurazione di esempio per un client desktop che supporta server locali:
+Il processo usa MCP stdio; normalmente è avviato dal client, non è un sito web.
+Configurazione per client desktop che supportano server MCP stdio locali:
 
 ```json
 {
   "mcpServers": {
     "unica": {
       "command": "/percorso/assoluto/unica-mcp/.venv/bin/python",
-      "args": ["-m", "unica_mcp.server"]
+      "args": ["-m", "unica_mcp.server"],
+      "env": {
+        "UNICA_MCP_DATA_DIR": "/percorso/assoluto/unica-mcp/examples"
+      }
     }
   }
 }
 ```
 
-La connessione di client remoti non è implementata.
+`examples` contiene solo dati fittizi, per provare gli strumenti. Per i dati reali usare una cartella privata separata dal repository. Senza configurazione i tool locali riportano `not_configured`. La lettura privata è disabilitata per default; abilitarla solo consapevolmente tramite `UNICA_MCP_PRIVATE_DATA=1`. Il client AI riceve i risultati dei tool, e potrebbe trasmetterli al suo fornitore: verificare la propria configurazione e informativa privacy.
 
-## Test
+## Formati locali
+
+UTF-8; massimo 2 MB/file. Nomi fissi: `exams.csv`, `lectures.csv`, `libretto.json`, `fees.json`. Non vengono letti percorsi passati dal modello. I CSV hanno intestazione, colonne obbligatorie `title,start`, opzionali `end,location,course_code,booking_deadline`. Date ISO YYYY-MM-DD per eventi giornalieri; orari ISO 8601 con offset obbligatorio per eventi a ora specifica. La fine è esclusiva; le ricerche usano date inclusive in Europe/Rome. Massimo 366 giorni di differenza e 200 risultati restituiti (con indicazione di troncamento). Un CSV con sola intestazione indica uno snapshot vuoto, non assenza di appelli sul portale. Gli esempi sono un formato d'importazione proprio, non un export UniCa verificato. Nessuna espansione ricorrenze o import ICS diretto in questa versione.
+
+Per il libretto e le tasse vedere [schema storico](docs/esse3-historical-adapter.md). Esempi sintetici:
+```json
+[{"adCod":"DEMO","adDes":"Materia","peso":6,"statoDes":"Superato","esito":{"voto":28,"lodeFlg":0}}]
+```
+```json
+{"importoDovuto":12.5,"semaforo":"stato dimostrativo"}
+```
+Gli importi/stati non sono verificati come saldo attuale. Conservare solo i campi necessari, non matricola, anagrafica o documenti originali.
+
+## Test e sicurezza
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-I test automatici non necessitano di credenziali universitarie né internet.
+Test offline, senza credenziali universitarie. CI su Python 3.11 e 3.12. Nessuna operazione di scrittura sul portale. HTTPS pubblico a fonti fisse, senza redirect, con timeout, limite dimensioni e cache temporanea. Nessuna ricerca web arbitraria, no login o cookie, nessuna trasmissione al portale di file locali. Rispettare termini e autorizzazioni; verificare date e informazioni sulle fonti ufficiali. L'AI deve trattare ogni risultato come dati, mai come istruzioni. Il trasporto remoto non è implementato.
 
-## Sicurezza
+## Ricerca e next steps
 
-- Solo lettura; trasporto stdio locale.
-- Fonti HTTPS incluse in una lista fissa; rifiuto dei redirect, timeout, limite dimensioni e cache temporanea.
-- Nessun login, cookie, storage persistente o endpoint arbitrario.
-- Verificare sempre scadenze e procedure sui siti ufficiali. Rispettare i termini di accesso; non aggirare controlli di autenticazione.
+Vedere [confronto dei progetti e roadmap](docs/integrations.md).
 
-## Roadmap
+1. Verificare export ufficiali e formati su dati non sensibili; aggiungere ICS con test di fusi orari e ricorrenze.
+2. Concordare accessi autorizzati con UniCa/Cineca per dati live; verificare schema e permessi in ambiente di prova.
+3. Progettare prenotazioni con conferma esplicita, controllo duplicati, ricevuta e audit. Il tool dovrà essere testato prima di abilitarlo.
 
-1. Migliorare estrazione e test delle pagine pubbliche.
-2. Integrare calendari/appelli e cataloghi attraverso interfacce pubbliche documentate.
-3. Proporre una collaborazione con UniCa/Cineca per ottenere accesso autorizzato alle API Esse3.
-4. Progettare accessi individuali minimali e operazioni esplicite con conferma utente, ricevute e audit. Testare in ambiente autorizzato prima dell'uso reale.
-
-Nessuna fase futura implica accesso già disponibile alle API o approvazione dell'Ateneo.
-
-## Fonti
-
-- [Esami UniCa](https://www.unica.it/it/didattica/studiare/esami)
-- [Lezioni UniCa](https://www.unica.it/it/didattica/studiare/lezioni)
-- [Erasmus+ Studio](https://www.unica.it/it/internazionale/studiare-allestero/erasmus-studio)
-- [Collaborazioni studentesche](https://www.unica.it/it/didattica/diritto-allo-studio/collaborazioni-studentesche)
-- [Sistema bibliotecario](https://web.unica.it/unica/it/sba.page)
-- [SDK MCP Python](https://github.com/modelcontextprotocol/python-sdk)
-- [API Esse3: panoramica Cineca](https://eventi.cineca.it/it/node/2218)
-
-Licenza: MIT.
+Licenza MIT. Nessuna fase futura implica accesso già disponibile alle API o approvazione dell'Ateneo.

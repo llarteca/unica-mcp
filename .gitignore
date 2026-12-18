@@ -7,3 +7,7 @@ __pycache__/
 build/
 dist/
 .DS_Store
+# Never commit locally configured student data
+/data/
+/private/
+/snapshots/
