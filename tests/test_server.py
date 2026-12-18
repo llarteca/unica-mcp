@@ -48,7 +48,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 tools = await session.list_tools()
-                self.assertEqual({t.name for t in tools.tools}, {"list_services", "read_unica_page", "exam_booking_portal"})
+                self.assertEqual({t.name for t in tools.tools}, {"list_services", "read_unica_page", "exam_booking_portal", "integration_status", "search_exams", "get_lecture_schedule", "get_libretto", "get_fee_status"})
                 self.assertTrue(all(t.annotations.readOnlyHint for t in tools.tools))
                 result = await session.call_tool("list_services", {})
                 self.assertFalse(result.isError)

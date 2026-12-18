@@ -93,7 +93,7 @@ def extract(html: str, url: str) -> dict:
 def download(url: str) -> str:
     if url not in {source.url for source in SOURCES.values()} or urlsplit(url).hostname not in _HOSTS:
         raise ValueError("Fonte non consentita.")
-    req = Request(url, headers={"User-Agent": "unica-mcp/0.1 (public academic information)", "Accept": "text/html"})
+    req = Request(url, headers={"User-Agent": "unica-mcp/0.2 (public academic information)", "Accept": "text/html"})
     with build_opener(NoRedirect()).open(req, timeout=12) as res:
         if res.headers.get_content_type() != "text/html":
             raise ValueError("Formato della fonte non supportato.")
